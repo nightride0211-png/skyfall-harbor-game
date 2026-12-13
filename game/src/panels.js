@@ -4,7 +4,7 @@
 
 import {
   REEFS, BAITS, RODS, ORDERS, WEATHER, MOVES, TOWNSFOLK, DIALOGUE,
-  DEBT_SHELLS, ROOFTOP_M, SKY_START_M, BELL_MIN, fmtClock, clamp,
+  DEBT_SHELLS, ROOFTOP_M, SKY_START_M, SKY_PER_KG, BELL_MIN, fmtClock, clamp,
 } from './config.js';
 import { SPECIES } from './species.js';
 import { reef, bait, rod, debtLeft, caughtKinds, unsold, unsoldValue, skyDropFor } from './world.js';
@@ -117,7 +117,7 @@ export function drawLeftPanel(ctx, g) {
   txt(ctx, 'rooftops ' + ROOFTOP_M.toFixed(0) + ' m', gaugeX + 92, gaugeY + 46, 11.5, '#ffb3a0', 'left', 700);
   txt(ctx, 'each kg landed', gaugeX + 92, gaugeY + 68, 11.5, '#bfe3ea', 'left', 600);
   txt(ctx, 'sinks the sea', gaugeX + 92, gaugeY + 84, 11.5, '#bfe3ea', 'left', 600);
-  txt(ctx, '−' + (0.11 * reef(g).skyCost).toFixed(3) + ' m here', gaugeX + 92, gaugeY + 102, 12, '#ffd98a', 'left', 800);
+  txt(ctx, '−' + (SKY_PER_KG * reef(g).skyCost).toFixed(3) + ' m here', gaugeX + 92, gaugeY + 102, 12, '#ffd98a', 'left', 800);
 
   // Debt progress.
   const dy = gy + 152;
