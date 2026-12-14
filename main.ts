@@ -1,4 +1,4 @@
-// SKYFALL HARBOR — hand-in program (Node 22, standard library only).
+// TIDEFALL HARBOR — hand-in program (Node 22, standard library only).
 // The sea hangs over the town, and every fish you pull down lowers the sky.
 // Copies game/ and screenshots/ beside this file into the output directory
 // (/output in the grader, MAKEFUN_OUTPUT_DIR elsewhere) and writes
@@ -31,10 +31,10 @@ const caps: DossierCaps = {
 
 try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-  console.log('SKYFALL HARBOR: game/, screenshots/ and dossier.json written to ' + out);
+  console.log('TIDEFALL HARBOR: game/, screenshots/ and dossier.json written to ' + out);
 } catch (err) {
   if (err instanceof DossierError) {
-    console.error('SKYFALL HARBOR: dossier refused — ' + err.message);
+    console.error('TIDEFALL HARBOR: dossier refused — ' + err.message);
     process.exitCode = 1;
   } else {
     throw err;
