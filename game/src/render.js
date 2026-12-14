@@ -1,10 +1,11 @@
-// Frame composition for SKYFALL HARBOR: sea ceiling, town, pier, the line,
-// the fish, then the dense panels over it all. Screenshot 1 must read with
-// the text muted: water above, line, giant fish, fisher, town below.
+// Frame composition for TIDEFALL HARBOR: sky, town, water filling the lower
+// half, pier, the line, the fish, then the dense panels over it all.
+// Screenshot 1 must read with the text muted: fisher on a pier, rod bent,
+// line down into the water, giant fish leaping at the surface.
 
 import { clamp } from './config.js';
-import { reef, bait, seaSurfaceY } from './world.js';
-import { txt, bar, roundRect, drawSkyAndSea, drawTown, drawPier, drawWren, drawMarlowe, drawFishShape } from './art.js';
+import { reef, bait, waterSurfaceY } from './world.js';
+import { txt, bar, roundRect, drawSky, drawTown, drawWater, drawBoat, drawTitleSign, drawPier, drawWren, drawMarlowe, drawFishShape } from './art.js';
 import {
   drawTopBar, drawFooter, drawMessageBar, drawLeftPanel, drawRightPanel,
   drawFightHud, drawMoveCallout, drawBanner, drawMarket, drawLogbook, drawSummary,
@@ -12,12 +13,15 @@ import {
 
 export function drawGame(ctx, g) {
   g.buttons = [];
-  const seaY = drawSkyAndSea(ctx, g);
+  drawSky(ctx, g);
   drawTown(ctx, g);
+  const waterY = drawWater(ctx, g);
+  drawBoat(ctx, g);
   drawPier(ctx, g);
   drawMarlowe(ctx, g);
   const rodTip = drawWren(ctx, g);
-  if (g.screen === 'fish') drawFishingAction(ctx, g, rodTip, seaY);
+  if (g.screen === 'fish') drawFishingAction(ctx, g, rodTip, waterY);
+  if (g.screen === 'fish') drawTitleSign(ctx, g);
   drawParticles(ctx, g);
   drawLeftPanel(ctx, g);
   drawRightPanel(ctx, g);
@@ -52,38 +56,41 @@ function drawLine(ctx, from, to, sag, color) {
   ctx.stroke();
 }
 
-function drawFishingAction(ctx, g, rodTip, seaY) {
-  // Reef name plate floating at the water's underside (not during a fight,
+function drawFishingAction(ctx, g, rodTip, waterY) {
+  // Fishing-ground name plate over the water (not during a fight,
   // when the fish itself is the headline and the right panel names the reef).
   const r = reef(g);
   if (g.phase !== 'fight' && g.phase !== 'landed') {
   ctx.fillStyle = 'rgba(6,26,38,0.78)';
-  roundRect(ctx, 640 - 170, seaY + 16, 340, 30, 9); ctx.fill();
+  roundRect(ctx, 640 - 170, waterY - 52, 340, 30, 9); ctx.fill();
   ctx.strokeStyle = r.hue; ctx.lineWidth = 1.6; ctx.stroke();
-  txt(ctx, '▲ ' + r.name.toUpperCase() + ' · ' + r.depth + ' · danger ' + '◆'.repeat(r.danger),
-    640, seaY + 32, 13.5, '#fff3d6', 'center', 900);
+  txt(ctx, '▼ ' + r.name.toUpperCase() + ' · ' + r.depth + ' · danger ' + '◆'.repeat(r.danger),
+    640, waterY - 36, 13.5, '#fff3d6', 'center', 900);
   }
 
   if (g.phase === 'aim') {
     // Dotted cast arc preview + charge meter.
     const power = 520 + (g.charging ? g.charge : 0.45) * 620;
-    let px = 585, py = 468;
-    let vx = Math.sin(g.aimAngle) * power * 0.55, vy = -Math.cos(g.aimAngle) * power;
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    for (let i = 0; i < 26; i++) {
+    let px = 581, py = 352;
+    let vx = Math.sin(g.aimAngle) * power * 0.38, vy = -Math.cos(g.aimAngle) * power * 0.58;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (let i = 0; i < 30; i++) {
       const dt = 0.055;
-      vy += 340 * dt; px += vx * dt; py += vy * dt;
-      if (py < seaY + 18) break;
+      vy += 520 * dt; px += vx * dt; py += vy * dt;
+      if (vy > 0 && py >= waterY) break;
       if (i % 2 === 0) { ctx.beginPath(); ctx.arc(px, py, 3, 0, 6.29); ctx.fill(); }
     }
-    drawLine(ctx, rodTip, { x: 600, y: 500 }, 26);
-    drawFishShape(ctx, 612, 506, 34, 1, '#f2a65a', false, Math.sin(g.t * 7));
+    // Landing ring where the cast will splash down.
+    ctx.strokeStyle = 'rgba(255,233,168,0.95)'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.ellipse(px, waterY + 6, 26, 7, 0, 0, 6.29); ctx.stroke();
+    drawLine(ctx, rodTip, { x: 600, y: 392 }, 26);
+    drawFishShape(ctx, 612, 398, 34, 1, '#f2a65a', false, Math.sin(g.t * 7));
     if (g.charging) {
       panel2(ctx, 500, 596, 280, 40);
       txt(ctx, 'CAST POWER', 640, 608, 11, '#8fe3ff', 'center', 900);
       bar(ctx, 520, 618, 240, 12, g.charge, g.charge > 0.85 ? '#ff8a70' : '#e9a13b');
     } else {
-      txt(ctx, 'aim with mouse · hold SPACE / mouse, release to cast UP', 640, 616, 13, '#fff3d6', 'center', 800);
+      txt(ctx, 'aim with mouse · hold SPACE / mouse, release to cast out', 640, 616, 13, '#fff3d6', 'center', 800);
     }
   }
 
@@ -93,25 +100,25 @@ function drawFishingAction(ctx, g, rodTip, seaY) {
     ctx.beginPath(); ctx.arc(g.hook.x, g.hook.y, 6, 0, 6.29); ctx.fill();
     ctx.strokeStyle = '#c94f4f'; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.arc(g.hook.x, g.hook.y + 8, 6, 0.4, 2.6); ctx.stroke();
-    txt(ctx, bait(g).name + ' rising…', g.hook.x + 16, g.hook.y, 12, '#fff3d6', 'left', 800);
+    txt(ctx, bait(g).name + ' flying…', g.hook.x + 16, g.hook.y, 12, '#fff3d6', 'left', 800);
   }
 
   if (g.phase === 'wait' || g.phase === 'bite') {
-    const bobY = seaY + 30 + Math.sin(g.t * 2.6) * 5;
+    const bobY = waterY + 4 + Math.sin(g.t * 2.6) * 4;
     drawLine(ctx, rodTip, { x: g.hook.x, y: bobY }, 30);
-    // Ripple rings on the underside of the sea.
+    // Ripple rings spreading on the water surface.
     for (let i = 0; i < 3; i++) {
       const rr = 14 + ((g.t * 34 + i * 22) % 62);
       ctx.strokeStyle = 'rgba(235,252,255,' + clamp(0.85 - rr / 90, 0.1, 0.85) + ')';
       ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.ellipse(g.hook.x, seaY + 8, rr, rr * 0.26, 0, 0, 6.29); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(g.hook.x, waterY + 8, rr, rr * 0.26, 0, 0, 6.29); ctx.stroke();
     }
     ctx.fillStyle = g.phase === 'bite' ? '#ff5757' : '#ffd166';
     ctx.beginPath(); ctx.arc(g.hook.x, bobY, 8, 0, 6.29); ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(g.hook.x, bobY - 3, 4, 0, 6.29); ctx.fill();
     if (g.phase === 'bite' && g.fish) {
-      drawFishShape(ctx, g.fish.x, g.fish.y + 16, 120, g.fish.x < g.hook.x ? 1 : -1,
+      drawFishShape(ctx, g.fish.x, Math.max(g.fish.y, waterY + 44), 120, g.fish.x < g.hook.x ? 1 : -1,
         g.fish.species.hue, g.fish.species.glow, Math.sin(g.t * 14));
       const frac = clamp(g.biteWindow / 1.3, 0, 1);
       ctx.strokeStyle = '#ff5757'; ctx.lineWidth = 6;
@@ -119,7 +126,7 @@ function drawFishingAction(ctx, g, rodTip, seaY) {
       txt(ctx, 'BITE!', g.hook.x, bobY - 62, 34, '#ffffff', 'center', 900);
       txt(ctx, 'SPACE / CLICK — SET THE HOOK!', g.hook.x, bobY + 58, 15, '#ffe9a8', 'center', 900);
     } else {
-      txt(ctx, 'hook in the sky-sea… watch the ring', g.hook.x, bobY + 44, 13, '#fff3d6', 'center', 800);
+      txt(ctx, 'hook in the water… watch the ring', g.hook.x, bobY + 44, 13, '#fff3d6', 'center', 800);
     }
   }
 
@@ -127,17 +134,23 @@ function drawFishingAction(ctx, g, rodTip, seaY) {
     const f = g.fish;
     const len = clamp(90 + f.kg * 4.6, 110, 330);
     const fx = g.phase === 'landed' ? 640 : f.x;
-    const fy = g.phase === 'landed' ? 392 : f.y;
+    const fy = g.phase === 'landed' ? 352 : f.y;
     const angle = Math.sin(g.t * 3.2) * 0.16 + (f.surging > 0 ? f.dir * -0.22 : 0);
-    // Splash crown where the fish breaks the underside of the sea.
-    if (fy < seaY + 150) {
-      ctx.strokeStyle = 'rgba(235,252,255,0.9)'; ctx.lineWidth = 3;
-      for (let i = 0; i < 9; i++) {
-        const sx = fx - len * 0.4 + i * len * 0.1;
+    // Splash crown where the fish breaks the surface.
+    if (fy < waterY + 130) {
+      ctx.strokeStyle = 'rgba(240,253,255,0.95)'; ctx.lineWidth = 3.4;
+      for (let i = 0; i < 11; i++) {
+        const sx = fx - len * 0.42 + i * len * 0.085;
         ctx.beginPath();
-        ctx.moveTo(sx, seaY + 10);
-        ctx.quadraticCurveTo(sx + Math.sin(g.t * 9 + i) * 10, seaY + 34 + (i % 3) * 12, sx + 6, seaY + 52 + (i % 4) * 10);
+        ctx.moveTo(sx, waterY + 8);
+        ctx.quadraticCurveTo(sx + Math.sin(g.t * 9 + i) * 10, waterY - 26 - (i % 3) * 13, sx + 8, waterY - 44 - (i % 4) * 11);
         ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(240,253,255,0.9)';
+      for (let i = 0; i < 16; i++) {
+        const dx = fx - len * 0.42 + ((i * 53) % Math.max(40, len * 0.85));
+        const dy = waterY - 12 - ((i * 29 + Math.floor(g.t * 60)) % 52);
+        ctx.beginPath(); ctx.ellipse(dx, dy, 2.2, 4.6, 0, 0, 6.29); ctx.fill();
       }
     }
     ctx.save();
@@ -146,11 +159,11 @@ function drawFishingAction(ctx, g, rodTip, seaY) {
     ctx.translate(-fx, -fy);
     drawFishShape(ctx, fx, fy, len, f.dir || 1, f.species.hue, f.species.glow, Math.sin(g.t * 11));
     ctx.restore();
-    // Droplets raining off the fish onto the town.
-    ctx.fillStyle = 'rgba(200,240,255,0.9)';
+    // Spray shaking off the fish as it thrashes.
+    ctx.fillStyle = 'rgba(220,246,255,0.9)';
     for (let i = 0; i < 26; i++) {
       const dx = fx - len * 0.45 + ((i * 67) % Math.max(40, len * 0.9));
-      const dy = fy + 18 + ((i * 41 + g.t * 240) % 150);
+      const dy = fy - 10 + ((i * 41 + g.t * 240) % 110);
       ctx.beginPath(); ctx.ellipse(dx, dy, 2, 5, 0, 0, 6.29); ctx.fill();
     }
     const mouth = { x: fx + (f.dir || 1) * len * 0.5, y: fy };
@@ -162,9 +175,9 @@ function drawFishingAction(ctx, g, rodTip, seaY) {
       ctx.font = '800 15px Georgia, serif';
       const tw = ctx.measureText(label).width + 34;
       ctx.fillStyle = 'rgba(6,26,38,0.86)';
-      roundRect(ctx, fx - tw / 2, fy - len * 0.34 - 44, tw, 32, 9); ctx.fill();
+      roundRect(ctx, 640 - tw / 2, 192, tw, 32, 9); ctx.fill();
       ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.6; ctx.stroke();
-      txt(ctx, label, fx, fy - len * 0.34 - 27, 15, '#fff3d6', 'center', 900);
+      txt(ctx, label, 640, 209, 15, '#fff3d6', 'center', 900);
     }
   }
 }

@@ -1,42 +1,42 @@
-# SKYFALL HARBOR
+# TIDEFALL HARBOR
 
 [![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/nightride0211-png/skyfall-harbor-game/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 [![reward](https://make.fun/badge/best-fishing-game-20261213-1200/nightride0211-png/skyfall-harbor-game/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
-**The sea hangs over the town, and every fish you pull down lowers the sky.**
+**Land 1,200 shells of fish before the 18:00 bell — the tide is climbing to the market.**
 
-A fishing game played upward. Skyfall Harbor sits on a dry seabed beneath a
-hanging ocean. Wren fishes from the pier into the sky-sea overhead, reeling
-fish *down* out of the water above the rooftops. Every kilogram landed sinks
-the sea closer to the town: heavy fish pay the 1,200-shell harbor debt
-fastest, and drown the market soonest. Sell before the water touches the
-rooftops — or cut the line and spare the town.
+A harbor fishing game. Wren fishes from the long pier into the harbor water,
+beside her rival Old Marlowe, under the bell tower and the market stalls.
+Every fish she hauls in pays down Nix's 1,200-shell harbor debt — and the
+storm tide surges higher with every heavy catch, climbing toward the market
+stalls all day. Sell before the tide floods the market, or cut the giant
+loose and save the stalls.
 
 ## How to play
 
-- **Mouse** aims the cast; **hold SPACE / mouse** to charge, release to cast up.
+- **Mouse** aims the cast; **hold SPACE / mouse** to charge, release to cast out.
 - When the ring flashes **BITE!**, tap SPACE / click to set the hook.
 - **Hold** to reel, **release** when the fish surges — tension and strain are
   on screen, and lines snap.
-- **C** = Mercy Cut: free a giant, save the sky, lose the catch.
-- **1–6** choose a sky-reef, **B** cycles bait, **M** market, **L** logbook,
+- **C** = Mercy Cut: free a giant, save the tide, lose the catch.
+- **1–6** choose a fishing ground, **B** cycles bait, **M** market, **L** logbook,
   **Enter** sells the bucket, **Q** mutes, **R** fishes another day.
-- The day runs 06:00–18:00. It ends when Pell rings the Drowning Bell or the
-  sky-sea reaches the rooftops at 18 m. Pay Nix 1,200 shells to win; Old
+- The day runs 06:00–18:00. It ends when Pell rings the harbor bell or the
+  tide reaches the market stalls at 6.0 m. Pay Nix 1,200 shells to win; Old
   Marlowe's rival tally runs all day either way.
 
 ## What's in the harbor
 
-- **36 named species** in a logbook (six per reef, tier 1–6, up to *Skyfall Itself*)
-- **6 sky-reefs**: Lantern Shallows, Bell Tower Deep, Hanging Kelp Forest,
-  The Upside Wreck, Storm Mouth, The Drowned Throne
+- **36 named species** in a logbook (six per ground, tier 1–6, up to *Tidefall Itself*)
+- **6 fishing grounds**: Lantern Shallows, Bell Tower Deep, Kelp Forest,
+  The Sunken Wreck, Storm Mouth, The Drowned Throne
 - **8 baits** and **6 rods** at Mama Suri's stall, **12 market orders** with bonuses
-- **14 townsfolk**, **48 dialogue lines**, **6 named moves** (Sky-Hook Surge,
-  Roof-Skim Feint, Bell-Tone Set, Kelp-Thread, Mercy Cut, Droplet Dash)
-- Sky-height gauge, debt bar, day clock, rival tally, weather & tide table,
+- **14 townsfolk**, **48 dialogue lines**, **6 named moves** (Tide-Hook Surge,
+  Surface Feint, Bell-Tone Set, Kelp-Thread, Mercy Cut, Splash Dash)
+- Tide gauge, debt bar, day clock, rival tally, weather & tide table,
   day summary showing exactly what the day was worth
-- Procedural WebAudio (sea hush, splashes, bells) — no audio files, no network
+- Procedural WebAudio (harbor hush, splashes, bells) — no audio files, no network
 
 ## Run it
 
@@ -51,7 +51,7 @@ Screenshots are deterministic staged renders of the real game:
 
 ## Source layout
 
-`game/src/config.js` (world, reefs, baits, rods, orders, dialogue) ·
+`game/src/config.js` (world, grounds, baits, rods, orders, dialogue) ·
 `species.js` (the 36 fish) · `world.js` (state and rules) · `art.js`
 (painterly scene) · `panels.js` (dense HUD, market, logbook, summary) ·
 `render.js` (frame composition) · `input.js` · `audio.js` · `shots.js` ·

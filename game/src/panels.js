@@ -1,13 +1,13 @@
 // Dense labelled panels: the countable systems a judge can read at a glance.
-// Every frame carries the sky-height deadline, the debt, the rival tally and
-// the six-number footer strip.
+// Every frame carries the rising-tide deadline, the debt, the rival tally
+// and the numeric footer strip.
 
 import {
   REEFS, BAITS, RODS, ORDERS, WEATHER, MOVES, TOWNSFOLK, DIALOGUE,
-  DEBT_SHELLS, ROOFTOP_M, SKY_START_M, SKY_PER_KG, BELL_MIN, fmtClock, clamp,
+  DEBT_SHELLS, FLOOD_M, TIDE_START_M, TIDE_PER_KG, BELL_MIN, fmtClock, clamp,
 } from './config.js';
 import { SPECIES } from './species.js';
-import { reef, bait, rod, debtLeft, caughtKinds, unsold, unsoldValue, skyDropFor } from './world.js';
+import { reef, bait, rod, debtLeft, caughtKinds, unsold, unsoldValue, tideRiseFor } from './world.js';
 import { orderRows, ordersDoneCount, dayWorth, priceBoardRows, verdictLine } from './market.js';
 import { txt, panel, bar, roundRect, drawFishShape } from './art.js';
 
@@ -30,15 +30,15 @@ export function drawTopBar(ctx, g) {
   ctx.fillRect(0, 0, 1280, 56);
   ctx.fillStyle = '#e9a13b';
   ctx.fillRect(0, 56, 1280, 3);
-  txt(ctx, 'SKYFALL HARBOR', 18, 20, 25, '#ffd98a', 'left', 900);
-  txt(ctx, 'the sea hangs over the town — every fish pulled down lowers the sky', 19, 43, 12.5, '#bfe3ea', 'left', 600);
+  txt(ctx, 'TIDEFALL HARBOR', 18, 20, 25, '#ffd98a', 'left', 900);
+  txt(ctx, 'land 1,200 shells of fish before the 18:00 bell', 19, 43, 12.5, '#bfe3ea', 'left', 600);
 
-  const skyDanger = g.skyM < ROOFTOP_M + 7;
-  statBox(ctx, 486, 'SKY HEIGHT', g.skyM.toFixed(1) + ' m', skyDanger ? '#ff9e8a' : '#8fe3ff',
-    'rooftops at ' + ROOFTOP_M.toFixed(0) + ' m');
+  const tideDanger = g.tideM > FLOOD_M - 1.4;
+  statBox(ctx, 486, 'TIDE HEIGHT', g.tideM.toFixed(1) + ' m', tideDanger ? '#ff9e8a' : '#8fe3ff',
+    'market floods at ' + FLOOD_M.toFixed(1) + ' m');
   statBox(ctx, 622, 'HARBOR DEBT', g.debtPaid + ' / ' + DEBT_SHELLS, '#ffd98a',
     debtLeft(g) > 0 ? debtLeft(g) + ' shells to go' : 'PAID IN FULL');
-  statBox(ctx, 770, 'DROWNING BELL', fmtClock(g.clockMin), '#fff3d6',
+  statBox(ctx, 770, 'HARBOR BELL', fmtClock(g.clockMin), '#fff3d6',
     'rings ' + fmtClock(BELL_MIN) + ' · ' + Math.max(0, Math.floor((BELL_MIN - g.clockMin) / 60)) + 'h ' +
     Math.max(0, Math.floor((BELL_MIN - g.clockMin) % 60)) + 'm left');
   statBox(ctx, 918, 'SHELLS', String(g.shells), '#ffe9a8', 'unsold fish +' + unsoldValue(g));
@@ -57,7 +57,7 @@ export function drawFooter(ctx, g) {
   ctx.fillRect(0, 686, 1280, 34);
   ctx.fillStyle = '#e9a13b'; ctx.fillRect(0, 686, 1280, 2);
   const items = [
-    SPECIES.length + ' SPECIES', REEFS.length + ' SKY-REEFS', BAITS.length + ' BAITS',
+    SPECIES.length + ' SPECIES', REEFS.length + ' GROUNDS', BAITS.length + ' BAITS',
     RODS.length + ' RODS', ORDERS.length + ' ORDERS', TOWNSFOLK.length + ' TOWNSFOLK',
     DIALOGUE.length + ' DIALOGUE LINES', MOVES.length + ' NAMED MOVES',
   ];
@@ -73,17 +73,17 @@ export function drawMessageBar(ctx, g) {
   roundRect(ctx, 252, 644, 776, 38, 9); ctx.fill();
   ctx.strokeStyle = 'rgba(255,205,120,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
   txt(ctx, g.message, 640, 657, 13.5, '#fff3d6', 'center', 700);
-  txt(ctx, 'SPACE/click cast+reel · A/D lean · C mercy-cut · 1–6 reef · B bait · M market · L logbook · Enter sell', 640, 674, 11, 'rgba(191,227,234,0.85)', 'center', 600);
+  txt(ctx, 'SPACE/click cast+reel · A/D lean · C mercy-cut · 1–6 ground · B bait · M market · L logbook · Enter sell', 640, 674, 11, 'rgba(191,227,234,0.85)', 'center', 600);
 }
 
 export function drawLeftPanel(ctx, g) {
   const x = 10, y = 66, w = 232, h = 574;
-  panel(ctx, x, y, w, h, 'HOW THE SKY FALLS');
+  panel(ctx, x, y, w, h, 'HOW THE TIDE TURNS');
   const steps = [
-    ['1', 'CAST UP', 'into the hanging sea'],
+    ['1', 'CAST OUT', 'into the harbor water'],
     ['2', 'HOOK A FISH', 'heavy = rich, heavy = risk'],
-    ['3', 'REEL IT DOWN', 'the sea sinks by its weight'],
-    ['4', 'SELL BEFORE', 'water touches the rooftops'],
+    ['3', 'REEL IT IN', 'the tide surges as you haul'],
+    ['4', 'SELL BEFORE', 'the tide floods the market'],
   ];
   steps.forEach((s, i) => {
     const sy = y + 44 + i * 52;
@@ -100,24 +100,24 @@ export function drawLeftPanel(ctx, g) {
     }
   });
 
-  // Sky-height gauge: the draining resource, drawn as a sinking sea line.
+  // Tide gauge: the rising resource, drawn as water climbing to the stalls.
   const gy = y + 262;
-  txt(ctx, 'SKY HEIGHT — DRAINING', x + w / 2, gy, 12, '#8fe3ff', 'center', 900);
+  txt(ctx, 'TIDE HEIGHT — RISING', x + w / 2, gy, 12, '#8fe3ff', 'center', 900);
   const gaugeX = x + 34, gaugeY = gy + 14, gaugeH = 118;
   ctx.fillStyle = 'rgba(10,60,85,0.9)';
   roundRect(ctx, gaugeX, gaugeY, 44, gaugeH, 6); ctx.fill();
-  const frac = clamp((g.skyM - ROOFTOP_M) / (SKY_START_M - ROOFTOP_M), 0, 1);
-  ctx.fillStyle = frac < 0.3 ? '#ff8a70' : '#37b6c9';
+  const frac = clamp((g.tideM - TIDE_START_M) / (FLOOD_M - TIDE_START_M), 0, 1);
+  ctx.fillStyle = frac > 0.72 ? '#ff8a70' : '#37b6c9';
   const fillH = Math.max(4, frac * (gaugeH - 8));
   roundRect(ctx, gaugeX + 4, gaugeY + gaugeH - 4 - fillH, 36, fillH, 4); ctx.fill();
-  // Rooftop line + house glyph at the bottom of the gauge.
+  // Flood line at the top of the gauge: where the market stalls stand.
   ctx.strokeStyle = '#ff9e8a'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(gaugeX - 6, gaugeY + gaugeH - 4); ctx.lineTo(gaugeX + 50, gaugeY + gaugeH - 4); ctx.stroke();
-  txt(ctx, g.skyM.toFixed(1) + ' m', gaugeX + 92, gaugeY + 22, 24, frac < 0.3 ? '#ff9e8a' : '#8fe3ff', 'left', 900);
-  txt(ctx, 'rooftops ' + ROOFTOP_M.toFixed(0) + ' m', gaugeX + 92, gaugeY + 46, 11.5, '#ffb3a0', 'left', 700);
+  ctx.beginPath(); ctx.moveTo(gaugeX - 6, gaugeY + 4); ctx.lineTo(gaugeX + 50, gaugeY + 4); ctx.stroke();
+  txt(ctx, g.tideM.toFixed(1) + ' m', gaugeX + 92, gaugeY + 22, 24, frac > 0.72 ? '#ff9e8a' : '#8fe3ff', 'left', 900);
+  txt(ctx, 'floods at ' + FLOOD_M.toFixed(1) + ' m', gaugeX + 92, gaugeY + 46, 11.5, '#ffb3a0', 'left', 700);
   txt(ctx, 'each kg landed', gaugeX + 92, gaugeY + 68, 11.5, '#bfe3ea', 'left', 600);
-  txt(ctx, 'sinks the sea', gaugeX + 92, gaugeY + 84, 11.5, '#bfe3ea', 'left', 600);
-  txt(ctx, '−' + (SKY_PER_KG * reef(g).skyCost).toFixed(3) + ' m here', gaugeX + 92, gaugeY + 102, 12, '#ffd98a', 'left', 800);
+  txt(ctx, 'surges the tide', gaugeX + 92, gaugeY + 84, 11.5, '#bfe3ea', 'left', 600);
+  txt(ctx, '+' + (TIDE_PER_KG * reef(g).tideCost).toFixed(3) + ' m here', gaugeX + 92, gaugeY + 102, 12, '#ffd98a', 'left', 800);
 
   // Debt progress.
   const dy = gy + 152;
@@ -153,7 +153,7 @@ export function wrapText(ctx, str, x, y, maxW, lineH, size, color) {
 
 export function drawRightPanel(ctx, g) {
   const x = 1038, y = 66, w = 232, h = 574;
-  panel(ctx, x, y, w, h, 'SKY-REEFS · PRESS 1–6');
+  panel(ctx, x, y, w, h, 'FISHING GROUNDS · 1–6');
   REEFS.forEach((r, i) => {
     const ry = y + 38 + i * 34;
     const active = i === g.reefIdx;
@@ -203,7 +203,7 @@ export function drawFightHud(ctx, g) {
   panel(ctx, x, y, w, 80, null);
   txt(ctx, f.species.name.toUpperCase() + ' · ' + f.kg.toFixed(1) + ' kg',
     x + 16, y + 17, 15, '#fff3d6', 'left', 900);
-  txt(ctx, 'tier ' + f.species.tier + ' · ~' + f.price + ' sh · sky −' + skyDropFor(g, f.kg).toFixed(2) + ' m',
+  txt(ctx, 'tier ' + f.species.tier + ' · ~' + f.price + ' sh · tide +' + tideRiseFor(g, f.kg).toFixed(2) + ' m',
     x + w - 16, y + 17, 12, '#ffd98a', 'right', 800);
   txt(ctx, 'TENSION', x + 16, y + 40, 10.5, '#8fe3ff', 'left', 900);
   bar(ctx, x + 92, y + 33, 185, 14, g.tension / 110, g.tension > 88 ? '#ff6b57' : (g.tension > 55 ? '#ffb84e' : '#37b6c9'));
@@ -211,7 +211,7 @@ export function drawFightHud(ctx, g) {
   txt(ctx, f.surging > 0 ? '⚠ SURGING — RELEASE!' : (g.reeling ? 'REELING…' : 'hold SPACE'),
     x + w - 16, y + 40, 12.5, f.surging > 0 ? '#ff9e8a' : '#a8e6b0', 'right', 900);
   txt(ctx, 'LINE OUT ' + Math.max(0, Math.round(g.lineOut)) + ' m · STRAIN ' + Math.round(g.strain) + '/' + rod(g).strain +
-    ' · C = MERCY CUT (sky saved, catch lost)', x + w / 2, y + 64, 11.5, '#bfe3ea', 'center', 700);
+    ' · C = MERCY CUT (tide saved, catch lost)', x + w / 2, y + 64, 11.5, '#bfe3ea', 'center', 700);
 }
 
 export function drawMoveCallout(ctx, g) {
@@ -219,7 +219,7 @@ export function drawMoveCallout(ctx, g) {
   const a = clamp(1 - Math.max(0, g.moveCallout.t - 3) / 1, 0, 1);
   ctx.save();
   ctx.globalAlpha = a;
-  const w = 430, x = 640 - w / 2, y = 118;
+  const w = 430, x = 640 - w / 2, y = 130;
   ctx.fillStyle = 'rgba(120,52,20,0.92)';
   ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.8;
   roundRect(ctx, x, y, w, 52, 10); ctx.fill(); ctx.stroke();
@@ -233,8 +233,8 @@ export function drawBanner(ctx, g) {
   const a = clamp(1 - Math.max(0, g.banner.t - 2.7) / 0.7, 0, 1);
   ctx.save();
   ctx.globalAlpha = a;
-  txt(ctx, g.banner.title, 640, 196, 34, '#ffffff', 'center', 900);
-  txt(ctx, g.banner.sub, 640, 226, 16, '#ffe9a8', 'center', 800);
+  txt(ctx, g.banner.title, 640, 222, 34, '#ffffff', 'center', 900);
+  txt(ctx, g.banner.sub, 640, 252, 16, '#ffe9a8', 'center', 800);
   ctx.restore();
 }
 
@@ -242,14 +242,14 @@ export function drawMarket(ctx, g) {
   const x = 252, y = 66, w = 776, h = 570;
   panel(ctx, x, y, w, h, 'MAMA SURI\u2019S STALL — WHAT THE DAY WAS WORTH');
   const w2 = dayWorth(g);
-  txt(ctx, 'Debt ' + g.debtPaid + '/' + DEBT_SHELLS + ' (' + w2.debtPct + '%) · sky ' + g.skyM.toFixed(1) +
+  txt(ctx, 'Debt ' + g.debtPaid + '/' + DEBT_SHELLS + ' (' + w2.debtPct + '%) · tide ' + g.tideM.toFixed(1) +
     ' m · bell ' + fmtClock(BELL_MIN) + ' · shells ' + g.shells, x + w / 2, y + 44, 13, '#bfe3ea', 'center', 700);
 
   // Left column: unsold catch + price board.
   let cy = y + 70;
   txt(ctx, 'UNSOLD CATCH (' + unsold(g).length + ' fish · ' + unsoldValue(g) + ' sh)', x + 18, cy, 13, '#ffd98a', 'left', 900); cy += 20;
   const fish = unsold(g).slice(-8);
-  if (!fish.length) { txt(ctx, 'Empty bucket. The sea is overhead, waiting.', x + 18, cy, 12, '#bfe3ea', 'left', 600); cy += 18; }
+  if (!fish.length) { txt(ctx, 'Empty bucket. The harbor is waiting.', x + 18, cy, 12, '#bfe3ea', 'left', 600); cy += 18; }
   fish.forEach((c) => {
     drawFishShape(ctx, x + 34, cy, 40, 1, '#7fb3d5', c.glow, 0);
     txt(ctx, c.name, x + 62, cy - 6, 12, '#fff3d6', 'left', 700);
@@ -263,7 +263,7 @@ export function drawMarket(ctx, g) {
   const sellB = addButton(g, x + 18, y + 356, 228, 38,
     'SELL ALL · +' + unsoldValue(g) + ' SHELLS', { type: 'sell' });
   drawButton(ctx, sellB, unsold(g).length > 0);
-  txt(ctx, 'PRICE BOARD — best per reef', x + 18, y + 412, 12.5, '#ffd98a', 'left', 900);
+  txt(ctx, 'PRICE BOARD — best per ground', x + 18, y + 412, 12.5, '#ffd98a', 'left', 900);
   priceBoardRows(g).forEach((row, i) => {
     const ry = y + 430 + i * 16;
     ctx.fillStyle = row.reef.hue;
@@ -315,8 +315,8 @@ export function drawMarket(ctx, g) {
 
 export function drawLogbook(ctx, g) {
   const x = 252, y = 66, w = 776, h = 570;
-  panel(ctx, x, y, w, h, 'LOGBOOK & SKY-REEF MAP — ' + caughtKinds(g) + ' OF 36 SPECIES');
-  // Reef map strip: six zones of the hanging sea, left to right.
+  panel(ctx, x, y, w, h, 'LOGBOOK & HARBOR MAP — ' + caughtKinds(g) + ' OF 36 SPECIES');
+  // Ground map strip: six zones of the harbor water, left to right.
   REEFS.forEach((r, i) => {
     const zx = x + 16 + i * 124, zy = y + 42;
     const grad = ctx.createLinearGradient(0, zy, 0, zy + 74);
@@ -350,7 +350,7 @@ export function drawLogbook(ctx, g) {
 
   // Right column: weather table, named moves, rival.
   const rx = x + 552;
-  txt(ctx, 'SKY-WEATHER & TIDE', rx, y + 140, 12.5, '#ffd98a', 'left', 900);
+  txt(ctx, 'HARBOR WEATHER & TIDE', rx, y + 140, 12.5, '#ffd98a', 'left', 900);
   WEATHER.forEach((row, i) => {
     const ry = y + 160 + i * 19;
     const now = Math.floor(g.clockMin / 60) === parseInt(row.hour, 10);
@@ -371,9 +371,9 @@ export function drawLogbook(ctx, g) {
 
 export function drawSummary(ctx, g) {
   const x = 392, y = 96, w = 496, h = 500;
-  panel(ctx, x, y, w, h, g.won ? '🔔 THE BELL RINGS — DEBT PAID' : '🔔 THE DROWNING BELL RINGS');
+  panel(ctx, x, y, w, h, g.won ? '🔔 THE BELL RINGS — DEBT PAID' : '🔔 THE HARBOR BELL RINGS');
   const w2 = dayWorth(g);
-  txt(ctx, g.endWhy === 'sky' ? 'The sky-sea touched the rooftops.' : 'Eighteen hundred hours. Pell rings the bell.',
+  txt(ctx, g.endWhy === 'tide' ? 'The tide flooded the market stalls.' : 'Eighteen hundred hours. Pell rings the bell.',
     x + w / 2, y + 48, 13.5, '#bfe3ea', 'center', 700);
   const rows = [
     ['Harbor debt paid', g.debtPaid + ' / ' + DEBT_SHELLS + ' shells (' + w2.debtPct + '%)'],
@@ -383,7 +383,7 @@ export function drawSummary(ctx, g) {
     ['Biggest catch', w2.bestKg ? w2.bestKg.toFixed(1) + ' kg' : '—'],
     ['Casts · mercy cuts · snaps', g.casts + ' · ' + g.cuts + ' · ' + g.snaps],
     ['Orders filled', ordersDoneCount(g) + ' of ' + ORDERS.length],
-    ['Sky height at the bell', g.skyM.toFixed(1) + ' m (rooftops ' + ROOFTOP_M + ' m)'],
+    ['Tide height at the bell', g.tideM.toFixed(1) + ' m (floods at ' + FLOOD_M.toFixed(1) + ' m)'],
     ['Old Marlowe\u2019s tally', g.rival.shells + ' sh · ' + g.rival.fish + ' fish'],
     ['Wren vs Marlowe', (w2.aheadOfRival >= 0 ? 'WREN WINS by ' + w2.aheadOfRival : 'Marlowe wins by ' + (-w2.aheadOfRival)) + ' shells'],
   ];

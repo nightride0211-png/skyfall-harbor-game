@@ -1,5 +1,5 @@
 // Procedural WebAudio: no files, no network. Every sound is a few oscillators
-// and filtered noise, shaped to feel like water overhead and bells below.
+// and filtered noise, shaped to feel like harbor water and the bell above.
 
 let ctx = null;
 let master = null;
@@ -53,7 +53,7 @@ function noiseBurst(dur, filterFreq, vol, delay) {
   src.start(t0);
 }
 
-// The constant hush of an ocean hanging over a town.
+// The constant hush of harbor water against the pier.
 function startSeaHush() {
   if (!ctx) return;
   const len = ctx.sampleRate * 2;

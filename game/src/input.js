@@ -1,4 +1,4 @@
-// Keyboard + mouse for SKYFALL HARBOR. Space/click is the one-button heart:
+// Keyboard + mouse for TIDEFALL HARBOR. Space/click is the one-button heart:
 // hold to charge, release to cast, tap to set the hook, hold to reel.
 
 import { REEFS, BAITS, clamp } from './config.js';
@@ -30,7 +30,7 @@ export function attachInput(canvas, g, hooks) {
     const p = toGame(ev);
     g.mouse = p;
     if (g.screen === 'fish' && g.phase === 'aim') {
-      g.aimAngle = clamp(Math.atan2(p.x - 585, 468 - p.y), -1.15, 1.15);
+      g.aimAngle = clamp(Math.atan2(p.x - 581, 352 - p.y), -1.15, 1.15);
     }
   });
 

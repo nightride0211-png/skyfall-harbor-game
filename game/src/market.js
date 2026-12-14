@@ -45,7 +45,7 @@ export function reefCatchCounts(g) {
 }
 
 export function priceBoardRows(g) {
-  // One row per reef: today's best-paying species there, for the stall board.
+  // One row per ground: today's best-paying species there, for the stall board.
   return REEFS.map((reef) => {
     const pool = SPECIES.filter((s) => s.reef === reef.id);
     const best = pool.reduce((a, s) => (s.price > a.price ? s : a), pool[0]);
@@ -56,8 +56,8 @@ export function priceBoardRows(g) {
 
 export function verdictLine(g) {
   const w = dayWorth(g);
-  if (g.debtPaid >= DEBT_SHELLS) return 'Debt paid in full. The harbor, the roofs and the sky are Wren\u2019s again.';
+  if (g.debtPaid >= DEBT_SHELLS) return 'Debt paid in full. The harbor, the pier and the tide are Wren\u2019s again.';
   if (w.debtPct >= 75) return 'So close — Nix almost smiled. The harbor survives on credit and courage.';
   if (w.debtPct >= 40) return 'Half the debt drowned in shells. Marlowe offers a loan. Wren refuses.';
-  return 'The debt stands. Tomorrow Wren casts again — the sea is not going anywhere. Down, maybe.';
+  return 'The debt stands. Tomorrow Wren casts again — the tide is not going anywhere. Up, maybe.';
 }

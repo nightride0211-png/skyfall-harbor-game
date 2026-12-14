@@ -1,10 +1,10 @@
-// Game state and rules for SKYFALL HARBOR.
+// Game state and rules for TIDEFALL HARBOR.
 // Phases: aim → cast → wait → bite → fight → landed, with market / log /
-// summary screens beside the pier. The sky sinks by weight; the bell ends the day.
+// summary screens beside the pier. The tide climbs all day; the bell ends it.
 
 import {
-  REEFS, BAITS, RODS, ORDERS, DIALOGUE, DEBT_SHELLS, SKY_START_M, ROOFTOP_M,
-  SKY_PER_KG, DAY_START_MIN, BELL_MIN, clamp,
+  REEFS, BAITS, RODS, ORDERS, DIALOGUE, DEBT_SHELLS, TIDE_START_M, FLOOD_M,
+  TIDE_PER_KG, DAY_START_MIN, BELL_MIN, clamp,
 } from './config.js';
 import { SPECIES, pickSpecies, rollWeightKg, priceFor } from './species.js';
 import { sfx } from './audio.js';
@@ -25,7 +25,7 @@ export function newGame(seed) {
     phase: 'aim',             // aim | cast | wait | bite | fight | landed | over
     t: 0,
     clockMin: DAY_START_MIN,
-    skyM: SKY_START_M,
+    tideM: TIDE_START_M,
     shells: 40,
     debtPaid: 0,
     reefIdx: 1,
@@ -33,9 +33,9 @@ export function newGame(seed) {
     baitStock: { crumb: 99, moth: 3, shrimp: 0, squid: 0, pearl: 0, bell: 0, star: 0, heart: 0 },
     rodIdx: 0,
     ownedRods: [true, false, false, false, false, false],
-    aimAngle: -0.9,           // radians from vertical, mouse-steered
+    aimAngle: 0.35,           // radians from vertical, mouse-steered
     charge: 0, charging: false,
-    hook: { x: 640, y: 470, vx: 0, vy: 0 },
+    hook: { x: 700, y: 420, vx: 0, vy: 0 },
     bobberT: 0,
     waitT: 0, biteIn: 0, biteWindow: 0,
     fish: null,               // {species, kg, price, x, y, dir, fight...}
@@ -50,7 +50,7 @@ export function newGame(seed) {
     banner: null,             // {title, sub, t}
     particles: [],
     ambient: [],
-    message: 'Hold SPACE or mouse to charge, release to cast UP into the sky-sea.',
+    message: 'Hold SPACE or mouse to charge, release to cast out into the harbor.',
     moveCallout: null,
     dayOver: false, won: false,
     buttons: [],
@@ -58,9 +58,9 @@ export function newGame(seed) {
   };
   for (let i = 0; i < 26; i++) {
     g.ambient.push({
-      x: rand() * 1280, y: 30 + rand() * 190, s: 0.5 + rand() * 1.5,
+      x: rand() * 1280, y: 460 + rand() * 180, s: 0.5 + rand() * 1.5,
       dir: rand() < 0.5 ? -1 : 1, speed: 8 + rand() * 26, phase: rand() * 6.28,
-      hue: ['#0b3b54', '#0e4d64', '#08304a', '#12556e'][i % 4],
+      hue: ['#1d6f8a', '#2a8aa8', '#175d78', '#3599b5'][i % 4],
     });
   }
   return g;
@@ -70,7 +70,7 @@ export function reef(g) { return REEFS[g.reefIdx]; }
 export function bait(g) { return BAITS[g.baitIdx]; }
 export function rod(g) { return RODS[g.rodIdx]; }
 export function debtLeft(g) { return Math.max(0, DEBT_SHELLS - g.debtPaid); }
-export function skyDropFor(g, kg) { return kg * SKY_PER_KG * reef(g).skyCost; }
+export function tideRiseFor(g, kg) { return kg * TIDE_PER_KG * reef(g).tideCost; }
 export function caughtKinds(g) { return Object.keys(g.caughtSpecies).length; }
 export function unsold(g) { return g.catchLog.filter((c) => !c.sold); }
 export function unsoldValue(g) { return unsold(g).reduce((a, c) => a + c.price, 0); }
@@ -96,7 +96,9 @@ export function splashParticles(g, x, y, n, color, spread) {
 
 function advanceClock(g, minutes) {
   g.clockMin += minutes;
-  if (g.clockMin >= BELL_MIN && !g.dayOver) endDay(g, 'bell');
+  g.tideM += minutes * 0.0035; // the storm tide climbs all day
+  if (g.tideM >= FLOOD_M && !g.dayOver) endDay(g, 'tide');
+  else if (g.clockMin >= BELL_MIN && !g.dayOver) endDay(g, 'bell');
 }
 
 export function startCharge(g) {
@@ -117,11 +119,11 @@ export function releaseCast(g) {
   if (b.id !== 'crumb' && b.id !== 'bell') g.baitStock[b.id]--;
   g.casts++;
   const power = 520 + g.charge * 620;
-  g.hook.x = 585; g.hook.y = 468;
-  g.hook.vx = Math.sin(g.aimAngle) * power * 0.55;
-  g.hook.vy = -Math.cos(g.aimAngle) * power;
+  g.hook.x = 581; g.hook.y = 352;
+  g.hook.vx = Math.sin(g.aimAngle) * power * 0.38;
+  g.hook.vy = -Math.cos(g.aimAngle) * power * 0.58;
   g.phase = 'cast';
-  g.message = 'Cast away — up, up, into the hanging sea…';
+  g.message = 'Cast away — out over the harbor water…';
   sfx.cast();
   advanceClock(g, 3);
 }
@@ -135,7 +137,7 @@ export function hookSet(g) {
   g.moveCallout = { name: 'BELL-TONE SET', sub: 'Hook set inside the ring · bite window +0.4 s', t: 0 };
   say(g, 'WREN');
   sfx.hookSet(); sfx.splash(false);
-  splashParticles(g, g.fish.x, g.fish.y, 26, '#dff4ff', 200);
+  splashParticles(g, g.fish.x, waterSurfaceY(g) + 6, 26, '#dff4ff', 200);
 }
 
 export function cutLine(g, mercy) {
@@ -144,8 +146,8 @@ export function cutLine(g, mercy) {
   g.cuts++;
   g.phase = 'aim'; g.fish = null; g.tension = 0; g.strain = 0;
   g.message = 'MERCY CUT — the ' + lost.species.name + ' (' + lost.kg.toFixed(1) +
-    ' kg) swims free. Sky saved: ' + skyDropFor(g, lost.kg).toFixed(2) + ' m.';
-  g.moveCallout = { name: 'MERCY CUT', sub: 'Sky saved ' + skyDropFor(g, lost.kg).toFixed(2) + ' m · catch lost', t: 0 };
+    ' kg) swims free. Tide saved: ' + tideRiseFor(g, lost.kg).toFixed(2) + ' m.';
+  g.moveCallout = { name: 'MERCY CUT', sub: 'Tide saved ' + tideRiseFor(g, lost.kg).toFixed(2) + ' m · catch lost', t: 0 };
   say(g, 'OLD MARLOWE');
   sfx.cut(); sfx.splash(true);
   advanceClock(g, 6);
@@ -155,25 +157,25 @@ function landFish(g) {
   const f = g.fish;
   const fresh = f.fightT < 14;
   f.price = priceFor(f.species, f.kg, fresh);
-  const drop = skyDropFor(g, f.kg);
-  g.skyM = Math.max(0, g.skyM - drop);
+  const rise = tideRiseFor(g, f.kg);
+  g.tideM += rise;
   g.catchLog.push({ name: f.species.name, kg: f.kg, price: f.price, reef: reef(g).id, sold: false, tier: f.species.tier, glow: f.species.glow });
   g.caughtSpecies[f.species.name] = (g.caughtSpecies[f.species.name] || 0) + 1;
   g.bestKg = Math.max(g.bestKg, f.kg);
   g.phase = 'landed'; g.landedT = 0;
   g.message = 'LANDED: ' + f.species.name + ' · ' + f.kg.toFixed(1) + ' kg · worth ' + f.price +
-    ' shells · sky sank ' + drop.toFixed(2) + ' m to ' + g.skyM.toFixed(1) + ' m.';
+    ' shells · tide surged +' + rise.toFixed(2) + ' m to ' + g.tideM.toFixed(1) + ' m.';
   g.moveCallout = {
-    name: fresh ? 'DROPLET DASH' : 'SKY-HOOK SURGE',
-    sub: (fresh ? 'Landed fast: price +15% · ' : 'Tension held · ') + f.price + ' shells · sky −' + drop.toFixed(2) + ' m',
+    name: fresh ? 'SPLASH DASH' : 'TIDE-HOOK SURGE',
+    sub: (fresh ? 'Landed fast: price +15% · ' : 'Tension held · ') + f.price + ' shells · tide +' + rise.toFixed(2) + ' m',
     t: 0,
   };
   banner(g, f.species.name.toUpperCase(), f.kg.toFixed(1) + ' kg · ' + f.price + ' shells · logbook ' + caughtKinds(g) + ' of 36');
   say(g, g.rand() < 0.5 ? 'WREN' : 'OLD MARLOWE');
   sfx.land();
-  splashParticles(g, 600, 500, 60, '#e8f7ff', 260);
+  splashParticles(g, 640, waterSurfaceY(g) + 4, 60, '#e8f7ff', 260);
   advanceClock(g, 5);
-  if (g.skyM <= ROOFTOP_M && !g.dayOver) endDay(g, 'sky');
+  if (g.tideM >= FLOOD_M && !g.dayOver) endDay(g, 'tide');
 }
 
 function snapLine(g) {
@@ -200,7 +202,7 @@ export function endDay(g, why) {
 
 export function sellAll(g) {
   const fish = unsold(g);
-  if (!fish.length) { g.message = 'Nothing to sell yet — the sea is waiting overhead.'; return 0; }
+  if (!fish.length) { g.message = 'Nothing to sell yet — the harbor is waiting.'; return 0; }
   let total = 0, bonus = 0;
   for (const c of fish) {
     c.sold = true; total += c.price;
@@ -289,18 +291,19 @@ export function update(g, dt) {
   if (g.screen !== 'fish') return;
 
   if (g.phase === 'cast') {
-    g.hook.vy += 340 * dt; // the sky-sea pulls the hook up, gravity argues
+    g.hook.vy += 520 * dt; // gravity arcs the cast out over the water
     g.hook.x += g.hook.vx * dt;
     g.hook.y += g.hook.vy * dt;
-    const seaY = seaSurfaceY(g);
-    if (g.hook.y <= seaY + 26 || g.hook.vy > 260) {
-      g.hook.y = Math.min(g.hook.y, seaY + 40);
+    const waterY = waterSurfaceY(g);
+    if (g.hook.vy > 0 && g.hook.y >= waterY) {
+      g.hook.y = waterY;
+      g.hook.x = clamp(g.hook.x, 280, 1000);
       g.phase = 'wait'; g.waitT = 0;
       const lure = bait(g).lure * (1 + (g.clockMin - DAY_START_MIN) / 720 * 0.3);
       g.biteIn = (3.2 + g.rand() * 5.5) / lure;
-      g.message = 'Hook in the sky-sea over ' + reef(g).name + '. Watch for the ring…';
+      g.message = 'Hook in the water at ' + reef(g).name + '. Watch for the ring…';
       sfx.plip();
-      splashParticles(g, g.hook.x, seaY + 8, 18, '#cdeffb', 130);
+      splashParticles(g, g.hook.x, waterY + 4, 18, '#cdeffb', 130);
     }
   } else if (g.phase === 'wait') {
     advanceClock(g, dt * 0.75);
@@ -311,21 +314,21 @@ export function update(g, dt) {
       const kg = rollWeightKg(species, reef(g).sizeMul, g.rand);
       g.fish = {
         species, kg, price: priceFor(species, kg, false),
-        x: g.hook.x + (g.rand() < 0.5 ? -70 : 70), y: seaSurfaceY(g) + 34,
+        x: g.hook.x + (g.rand() < 0.5 ? -70 : 70), y: waterSurfaceY(g) + 40,
         dir: g.rand() < 0.5 ? -1 : 1, fightT: 0, surging: 0, surgeIn: 1, tired: 0,
       };
       g.phase = 'bite';
       g.biteWindow = 1.15 + bait(g).rare * 0.03;
       g.message = 'BITE! Press SPACE / click NOW to set the hook!';
       sfx.bite();
-      splashParticles(g, g.hook.x, seaSurfaceY(g) + 6, 22, '#ffffff', 170);
+      splashParticles(g, g.hook.x, waterSurfaceY(g) + 4, 22, '#ffffff', 170);
     }
   } else if (g.phase === 'bite') {
     g.biteWindow -= dt;
     if (g.fish) g.fish.x += (g.hook.x - g.fish.x) * dt * 3;
     if (g.biteWindow <= 0) {
       g.phase = 'aim';
-      g.message = 'Too slow — the ' + (g.fish ? g.fish.species.name : 'fish') + ' spat the hook and vanished upward.';
+      g.message = 'Too slow — the ' + (g.fish ? g.fish.species.name : 'fish') + ' spat the hook and vanished into the deep.';
       g.fish = null;
       advanceClock(g, 5);
     }
@@ -350,13 +353,13 @@ export function update(g, dt) {
       if (Math.random() < dt * 9) sfx.reelTick();
       if (f.surging <= 0 && g.tension > 55 && g.tension < 82 && !f.surgeBonus) {
         f.surgeBonus = true;
-        g.moveCallout = { name: 'SKY-HOOK SURGE', sub: 'Tension held at ' + Math.round(g.tension) + '% · line taken back +38%', t: 0 };
+        g.moveCallout = { name: 'TIDE-HOOK SURGE', sub: 'Tension held at ' + Math.round(g.tension) + '% · line taken back +38%', t: 0 };
       }
     } else {
       g.tension -= 34 * dt;
       g.lineOut += (f.surging > 0 ? 10 * strength : 2.6) * dt;
       if (f.surging > 0 && g.tension < 30) {
-        g.moveCallout = { name: 'ROOF-SKIM FEINT', sub: 'Eased through the surge · strain −24', t: 0 };
+        g.moveCallout = { name: 'SURFACE FEINT', sub: 'Eased through the surge · strain −24', t: 0 };
         g.strain = Math.max(0, g.strain - 24 * dt);
       }
     }
@@ -365,12 +368,12 @@ export function update(g, dt) {
     else g.strain = Math.max(0, g.strain - 16 * dt);
     f.x += f.dir * (26 + f.kg * 1.6) * dt * (f.surging > 0 ? 2.2 : 0.7);
     f.x = clamp(f.x, 300, 980);
-    f.y = seaSurfaceY(g) + 40 + (100 - g.lineOut) * 2.6 + Math.sin(g.t * 5) * 7;
+    f.y = clamp(waterSurfaceY(g) + 24 + g.lineOut * 1.55 + Math.sin(g.t * 5) * 7, waterSurfaceY(g) + 18, 612);
     if (g.strain >= rod(g).strain) snapLine(g);
     else if (g.lineOut <= 0) landFish(g);
     else if (g.lineOut >= 118) {
       g.phase = 'aim';
-      g.message = 'It ran back into the deep sky and took the bait with it.';
+      g.message = 'It ran back into the deep water and took the bait with it.';
       g.fish = null; advanceClock(g, 6);
     }
   } else if (g.phase === 'landed') {
@@ -379,10 +382,10 @@ export function update(g, dt) {
   }
 }
 
-// Y of the hanging sea's underside: sinks as skyM falls toward the rooftops.
-export function seaSurfaceY(g) {
-  const t = clamp((SKY_START_M - g.skyM) / (SKY_START_M - ROOFTOP_M), 0, 1);
-  return 218 + t * 150;
+// Y of the harbor water surface: climbs the pier as the tide rises.
+export function waterSurfaceY(g) {
+  const t = clamp((g.tideM - TIDE_START_M) / (FLOOD_M - TIDE_START_M), 0, 1);
+  return 398 + t * 46;
 }
 
 export { SPECIES };

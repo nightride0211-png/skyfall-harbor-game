@@ -1,5 +1,5 @@
-// SKYFALL HARBOR — boot, fixed-step loop, canvas scaling, save/resume.
-// The sea hangs over the town, and every fish you pull down lowers the sky.
+// TIDEFALL HARBOR — boot, fixed-step loop, canvas scaling, save/resume.
+// Land 1,200 shells of fish before the 18:00 bell floods the market.
 
 import { newGame, update } from './world.js';
 import { drawGame } from './render.js';
@@ -29,11 +29,11 @@ if (shot >= 1 && shot <= 4) stageShot(game, shot);
 function saveProgress() {
   if (game.shotMode) return;
   try {
-    localStorage.setItem('skyfall-harbor-logbook', JSON.stringify(game.caughtSpecies));
+    localStorage.setItem('tidefall-harbor-logbook', JSON.stringify(game.caughtSpecies));
   } catch (e) { /* private mode: the harbor forgets, the game goes on */ }
 }
 try {
-  const saved = JSON.parse(localStorage.getItem('skyfall-harbor-logbook') || '{}');
+  const saved = JSON.parse(localStorage.getItem('tidefall-harbor-logbook') || '{}');
   if (!game.shotMode && saved && typeof saved === 'object') game.caughtSpecies = saved;
 } catch (e) { /* fresh logbook */ }
 
@@ -42,7 +42,7 @@ attachInput(canvas, game, {
     const kinds = game.caughtSpecies;
     Object.assign(game, newGame());
     game.caughtSpecies = kinds;
-    status.textContent = 'A new day in Skyfall Harbor. The sea is high again.';
+    status.textContent = 'A new day in Tidefall Harbor. The tide is low again.';
   },
 });
 
